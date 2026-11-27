@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://schemas.xmlsoap.org/wsdl/"
+ xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+ xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:tns="urn:contact-service"
+ targetNamespace="urn:contact-service" name="ContactService">
+  <types>
+    <xsd:schema targetNamespace="urn:contact-service" elementFormDefault="qualified">
+      <xsd:complexType name="Contact">
+        <xsd:sequence>
+          <xsd:element name="id" type="xsd:positiveInteger"/>
+          <xsd:element name="firstName" type="xsd:string"/>
+          <xsd:element name="lastName" type="xsd:string"/>
+          <xsd:element name="email" type="xsd:string"/>
+          <xsd:element name="phone" type="xsd:string"/>
+          <xsd:element name="company" type="xsd:string"/>
+        </xsd:sequence>
+      </xsd:complexType>
+      <xsd:element name="GetContactRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="contactId" type="xsd:positiveInteger"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="GetContactResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="contact" type="tns:Contact"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="DeleteContactRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="contactId" type="xsd:positiveInteger"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="DeleteContactResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="contactId" type="xsd:positiveInteger"/>
+            <xsd:element name="deleted" type="xsd:boolean"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="ContactFault">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="code" type="xsd:string"/>
+            <xsd:element name="message" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </types>
+  <message name="GetContactRequest">
+    <part name="parameters" element="tns:GetContactRequest"/>
+  </message>
+  <message name="GetContactResponse">
+    <part name="parameters" element="tns:GetContactResponse"/>
+  </message>
+  <message name="DeleteContactRequest">
+    <part name="parameters" element="tns:DeleteContactRequest"/>
+  </message>
+  <message name="DeleteContactResponse">
+    <part name="parameters" element="tns:DeleteContactResponse"/>
+  </message>
+  <message name="ContactFaultMessage">
+    <part name="fault" element="tns:ContactFault"/>
+  </message>
+  <portType name="ContactPortType">
+    <operation name="GetContact">
+      <input message="tns:GetContactRequest"/>
+      <output message="tns:GetContactResponse"/>
+      <fault name="ContactFault" message="tns:ContactFaultMessage"/>
+    </operation>
+    <operation name="DeleteContact">
+      <input message="tns:DeleteContactRequest"/>
+      <output message="tns:DeleteContactResponse"/>
+      <fault name="ContactFault" message="tns:ContactFaultMessage"/>
+    </operation>
+  </portType>
+  <binding name="ContactBinding" type="tns:ContactPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="GetContact">
+      <soap:operation soapAction="urn:contact-service#GetContact"/>
+      <input><soap:body use="literal"/></input>
+      <output><soap:body use="literal"/></output>
+      <fault name="ContactFault"><soap:fault name="ContactFault" use="literal"/></fault>
+    </operation>
+    <operation name="DeleteContact">
+      <soap:operation soapAction="urn:contact-service#DeleteContact"/>
+      <input><soap:body use="literal"/></input>
+      <output><soap:body use="literal"/></output>
+      <fault name="ContactFault"><soap:fault name="ContactFault" use="literal"/></fault>
+    </operation>
+  </binding>
+  <service name="ContactService">
+    <port name="ContactPort" binding="tns:ContactBinding">
+      <soap:address location="http://localhost:8000/soap"/>
+    </port>
+  </service>
+</definitions>

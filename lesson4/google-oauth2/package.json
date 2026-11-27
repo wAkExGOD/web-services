@@ -1,0 +1,31 @@
+{
+  "name": "oauth2-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Лабораторная № 3: вход через Google, Яндекс и GitHub",
+  "main": "index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "express-session": "^1.18.2",
+    "passport": "^0.7.0",
+    "passport-github2": "^0.1.12",
+    "passport-google-oauth20": "^2.0.0",
+    "passport-oauth2": "^1.8.0"
+  },
+  "devDependencies": {
+    "nock": "^14.0.17",
+    "prettier": "3.10.1",
+    "supertest": "^7.3.2"
+  }
+}

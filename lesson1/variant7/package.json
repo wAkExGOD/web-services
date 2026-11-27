@@ -1,0 +1,12 @@
+{
+  "name": "soap-contacts-variant7",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Лабораторная 1: SOAP-сервис управления контактами, вариант 7",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "saxes": "6.0.0" }
+}

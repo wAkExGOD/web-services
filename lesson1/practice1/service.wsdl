@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://schemas.xmlsoap.org/wsdl/"
+             xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+             xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+             xmlns:tns="urn:product-service"
+             targetNamespace="urn:product-service"
+             name="ProductService">
+
+  <types>
+    <xsd:schema targetNamespace="urn:product-service"
+                xmlns:tns="urn:product-service">
+      <xsd:element name="GetProductRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="productId" type="xsd:integer"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      
+      <xsd:element name="GetProductResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="product" minOccurs="0">
+              <xsd:complexType>
+                <xsd:sequence>
+                  <xsd:element name="id" type="xsd:integer"/>
+                  <xsd:element name="name" type="xsd:string"/>
+                  <xsd:element name="category" type="xsd:string"/>
+                  <xsd:element name="price" type="xsd:decimal"/>
+                  <xsd:element name="inStock" type="xsd:boolean"/>
+                  <xsd:element name="description" type="xsd:string" minOccurs="0"/>
+                </xsd:sequence>
+              </xsd:complexType>
+            </xsd:element>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      
+      <xsd:element name="SearchProductsRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="category" type="xsd:string" minOccurs="0"/>
+            <xsd:element name="minPrice" type="xsd:decimal" minOccurs="0"/>
+            <xsd:element name="maxPrice" type="xsd:decimal" minOccurs="0"/>
+            <xsd:element name="inStockOnly" type="xsd:boolean" minOccurs="0"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      
+      <xsd:element name="SearchProductsResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="products" minOccurs="0" maxOccurs="unbounded">
+              <xsd:complexType>
+                <xsd:sequence>
+                  <xsd:element name="id" type="xsd:integer"/>
+                  <xsd:element name="name" type="xsd:string"/>
+                  <xsd:element name="price" type="xsd:decimal"/>
+                </xsd:sequence>
+              </xsd:complexType>
+            </xsd:element>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      
+      <xsd:element name="Fault">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="faultcode" type="xsd:string"/>
+            <xsd:element name="faultstring" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </types>
+
+  <message name="GetProductRequest">
+    <part name="parameters" element="tns:GetProductRequest"/>
+  </message>
+  <message name="GetProductResponse">
+    <part name="parameters" element="tns:GetProductResponse"/>
+  </message>
+  <message name="SearchProductsRequest">
+    <part name="parameters" element="tns:SearchProductsRequest"/>
+  </message>
+  <message name="SearchProductsResponse">
+    <part name="parameters" element="tns:SearchProductsResponse"/>
+  </message>
+  <message name="Fault">
+    <part name="fault" element="tns:Fault"/>
+  </message>
+
+  <portType name="ProductPortType">
+    <operation name="GetProduct">
+      <input message="tns:GetProductRequest"/>
+      <output message="tns:GetProductResponse"/>
+      <fault message="tns:Fault" name="Fault"/>
+    </operation>
+    <operation name="SearchProducts">
+      <input message="tns:SearchProductsRequest"/>
+      <output message="tns:SearchProductsResponse"/>
+      <fault message="tns:Fault" name="Fault"/>
+    </operation>
+  </portType>
+
+  <binding name="ProductBinding" type="tns:ProductPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="GetProduct">
+      <soap:operation soapAction="urn:product-service#GetProduct"/>
+      <input>
+        <soap:body use="literal"/>
+      </input>
+      <output>
+        <soap:body use="literal"/>
+      </output>
+      <fault name="Fault">
+        <soap:fault name="Fault" use="literal"/>
+      </fault>
+    </operation>
+    <operation name="SearchProducts">
+      <soap:operation soapAction="urn:product-service#SearchProducts"/>
+      <input>
+        <soap:body use="literal"/>
+      </input>
+      <output>
+        <soap:body use="literal"/>
+      </output>
+      <fault name="Fault">
+        <soap:fault name="Fault" use="literal"/>
+      </fault>
+    </operation>
+  </binding>
+
+  <service name="ProductService">
+    <port name="ProductPort" binding="tns:ProductBinding">
+      <soap:address location="http://localhost:8000/soap"/>
+    </port>
+  </service>
+</definitions>
