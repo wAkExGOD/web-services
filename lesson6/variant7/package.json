@@ -1,0 +1,24 @@
+{
+  "name": "jwt-auth-variant7",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Лабораторная № 4, вариант 7: JWT и сессии устройств",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "start": "node --env-file-if-exists=.env index.js",
+    "test": "node --test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "prettier": "3.10.1"
+  }
+}

@@ -1,0 +1,971 @@
+{
+  "info": {
+    "name": "Лабораторная № 4 — JWT, вариант 7",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Запустите API и отправляйте запросы по порядку или запустите всю коллекцию через Run. Регистрация создаёт уникальное имя. Скрипты сохраняют токены отдельно для телефона и ноутбука."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "name",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": "Demo-password-7"
+    },
+    {
+      "key": "phoneDevice",
+      "value": "phone"
+    },
+    {
+      "key": "laptopDevice",
+      "value": "laptop"
+    },
+    {
+      "key": "phoneAccess",
+      "value": ""
+    },
+    {
+      "key": "phoneRefresh",
+      "value": ""
+    },
+    {
+      "key": "laptopAccess",
+      "value": ""
+    },
+    {
+      "key": "laptopRefresh",
+      "value": ""
+    },
+    {
+      "key": "oldLaptopRefresh",
+      "value": ""
+    },
+    {
+      "key": "oldPhoneAccess",
+      "value": ""
+    },
+    {
+      "key": "oldPhoneRefresh",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Профиль без access-токена",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "url": "{{baseUrl}}/profile"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Код ошибки\", () => pm.expect(pm.response.json().error.code).to.equal(\"TOKEN_REQUIRED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Регистрация нового пользователя",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{name}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const vars = pm.collectionVariables;",
+              "vars.set(\"name\", \"student-\" + pm.variables.replaceIn(\"{{$guid}}\"));",
+              "[\"phoneAccess\", \"phoneRefresh\", \"laptopAccess\", \"laptopRefresh\",",
+              " \"oldLaptopRefresh\", \"oldPhoneAccess\", \"oldPhoneRefresh\"].forEach((key) => vars.unset(key));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Публичный профиль\", () => {",
+              "  const { user } = pm.response.json();",
+              "  pm.expect(user).to.have.all.keys(\"id\", \"name\", \"roles\");",
+              "  pm.expect(user.id).to.be.a(\"number\");",
+              "  pm.expect(user.name).to.equal(pm.collectionVariables.get(\"name\"));",
+              "  pm.expect(user.roles).to.eql([\"user\"]);",
+              "});",
+              "pm.test(\"Регистрация не выдаёт токены\", () => pm.expect(pm.response.json()).to.have.all.keys(\"user\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Повторная регистрация",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{name}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"Код ошибки\", () => pm.expect(pm.response.json().error.code).to.equal(\"NAME_TAKEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Вход с неверным паролем",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{name}}\",\n  \"password\": \"wrong-password\",\n  \"deviceId\": \"{{phoneDevice}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Код ошибки\", () => pm.expect(pm.response.json().error.code).to.equal(\"INVALID_CREDENTIALS\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Вход на телефоне",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{name}}\",\n  \"password\": \"{{password}}\",\n  \"deviceId\": \"{{phoneDevice}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const { tokenType, accessToken, refreshToken, accessExpiresIn, refreshExpiresIn } = pm.response.json();",
+              "  const vars = pm.collectionVariables;",
+              "  pm.test(\"Пара токенов и сроки действия\", () => {",
+              "    pm.expect(tokenType).to.equal(\"Bearer\");",
+              "    pm.expect(accessToken).to.match(/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/);",
+              "    pm.expect(refreshToken).to.match(/^[A-Za-z0-9_-]{43}$/);",
+              "    pm.expect(accessExpiresIn).to.equal(900);",
+              "    pm.expect(refreshExpiresIn).to.equal(604800);",
+              "  });",
+              "  vars.set(\"phoneAccess\", accessToken);",
+              "  vars.set(\"phoneRefresh\", refreshToken);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Вход на ноутбуке",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{name}}\",\n  \"password\": \"{{password}}\",\n  \"deviceId\": \"{{laptopDevice}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const { tokenType, accessToken, refreshToken, accessExpiresIn, refreshExpiresIn } = pm.response.json();",
+              "  const vars = pm.collectionVariables;",
+              "  pm.test(\"Пара токенов и сроки действия\", () => {",
+              "    pm.expect(tokenType).to.equal(\"Bearer\");",
+              "    pm.expect(accessToken).to.match(/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/);",
+              "    pm.expect(refreshToken).to.match(/^[A-Za-z0-9_-]{43}$/);",
+              "    pm.expect(accessExpiresIn).to.equal(900);",
+              "    pm.expect(refreshExpiresIn).to.equal(604800);",
+              "  });",
+              "  pm.test(\"Оба токена отличаются от ранее выданной пары\", () => {",
+              "    pm.expect(accessToken).to.not.equal(vars.get(\"phoneAccess\"));",
+              "    pm.expect(refreshToken).to.not.equal(vars.get(\"phoneRefresh\"));",
+              "  });",
+              "  vars.set(\"laptopAccess\", accessToken);",
+              "  vars.set(\"laptopRefresh\", refreshToken);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Профиль на телефоне",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{phoneAccess}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/profile"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Публичный профиль\", () => {",
+              "  const { user } = pm.response.json();",
+              "  pm.expect(user).to.have.all.keys(\"id\", \"name\", \"roles\");",
+              "  pm.expect(user.id).to.be.a(\"number\");",
+              "  pm.expect(user.name).to.equal(pm.collectionVariables.get(\"name\"));",
+              "  pm.expect(user.roles).to.eql([\"user\"]);",
+              "});",
+              "pm.test(\"Профиль относится к нужному устройству\", () => {",
+              "  pm.expect(pm.response.json().deviceId).to.equal(pm.collectionVariables.get(\"phoneDevice\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Профиль на ноутбуке",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{laptopAccess}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/profile"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Публичный профиль\", () => {",
+              "  const { user } = pm.response.json();",
+              "  pm.expect(user).to.have.all.keys(\"id\", \"name\", \"roles\");",
+              "  pm.expect(user.id).to.be.a(\"number\");",
+              "  pm.expect(user.name).to.equal(pm.collectionVariables.get(\"name\"));",
+              "  pm.expect(user.roles).to.eql([\"user\"]);",
+              "});",
+              "pm.test(\"Профиль относится к нужному устройству\", () => {",
+              "  pm.expect(pm.response.json().deviceId).to.equal(pm.collectionVariables.get(\"laptopDevice\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Refresh-токен вместо access-токена",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{laptopRefresh}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/profile"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Код ошибки\", () => pm.expect(pm.response.json().error.code).to.equal(\"INVALID_ACCESS_TOKEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Refresh-токен ноутбука с ID телефона",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deviceId\": \"{{phoneDevice}}\",\n  \"refreshToken\": \"{{laptopRefresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Код ошибки\", () => pm.expect(pm.response.json().error.code).to.equal(\"INVALID_REFRESH_TOKEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Обновление пары на ноутбуке",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deviceId\": \"{{laptopDevice}}\",\n  \"refreshToken\": \"{{laptopRefresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const { tokenType, accessToken, refreshToken, accessExpiresIn, refreshExpiresIn } = pm.response.json();",
+              "  const vars = pm.collectionVariables;",
+              "  pm.test(\"Пара токенов и сроки действия\", () => {",
+              "    pm.expect(tokenType).to.equal(\"Bearer\");",
+              "    pm.expect(accessToken).to.match(/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/);",
+              "    pm.expect(refreshToken).to.match(/^[A-Za-z0-9_-]{43}$/);",
+              "    pm.expect(accessExpiresIn).to.equal(900);",
+              "    pm.expect(refreshExpiresIn).to.equal(604800);",
+              "  });",
+              "  pm.test(\"Оба токена отличаются от ранее выданной пары\", () => {",
+              "    pm.expect(accessToken).to.not.equal(vars.get(\"laptopAccess\"));",
+              "    pm.expect(refreshToken).to.not.equal(vars.get(\"laptopRefresh\"));",
+              "  });",
+              "  vars.set(\"oldLaptopRefresh\", vars.get(\"laptopRefresh\"));",
+              "  vars.set(\"laptopAccess\", accessToken);",
+              "  vars.set(\"laptopRefresh\", refreshToken);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Повтор использованного refresh-токена",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deviceId\": \"{{laptopDevice}}\",\n  \"refreshToken\": \"{{oldLaptopRefresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Код ошибки\", () => pm.expect(pm.response.json().error.code).to.equal(\"INVALID_REFRESH_TOKEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Профиль с новым access-токеном ноутбука",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{laptopAccess}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/profile"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Публичный профиль\", () => {",
+              "  const { user } = pm.response.json();",
+              "  pm.expect(user).to.have.all.keys(\"id\", \"name\", \"roles\");",
+              "  pm.expect(user.id).to.be.a(\"number\");",
+              "  pm.expect(user.name).to.equal(pm.collectionVariables.get(\"name\"));",
+              "  pm.expect(user.roles).to.eql([\"user\"]);",
+              "});",
+              "pm.test(\"Профиль относится к нужному устройству\", () => {",
+              "  pm.expect(pm.response.json().deviceId).to.equal(pm.collectionVariables.get(\"laptopDevice\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Выход на ноутбуке",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{laptopAccess}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Профиль на ноутбуке после выхода",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{laptopAccess}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/profile"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Код ошибки\", () => pm.expect(pm.response.json().error.code).to.equal(\"INVALID_ACCESS_TOKEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Обновление на ноутбуке после выхода",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deviceId\": \"{{laptopDevice}}\",\n  \"refreshToken\": \"{{laptopRefresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Код ошибки\", () => pm.expect(pm.response.json().error.code).to.equal(\"INVALID_REFRESH_TOKEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Профиль на телефоне после выхода с ноутбука",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{phoneAccess}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/profile"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Публичный профиль\", () => {",
+              "  const { user } = pm.response.json();",
+              "  pm.expect(user).to.have.all.keys(\"id\", \"name\", \"roles\");",
+              "  pm.expect(user.id).to.be.a(\"number\");",
+              "  pm.expect(user.name).to.equal(pm.collectionVariables.get(\"name\"));",
+              "  pm.expect(user.roles).to.eql([\"user\"]);",
+              "});",
+              "pm.test(\"Профиль относится к нужному устройству\", () => {",
+              "  pm.expect(pm.response.json().deviceId).to.equal(pm.collectionVariables.get(\"phoneDevice\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Обновление на телефоне после выхода с ноутбука",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deviceId\": \"{{phoneDevice}}\",\n  \"refreshToken\": \"{{phoneRefresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const { tokenType, accessToken, refreshToken, accessExpiresIn, refreshExpiresIn } = pm.response.json();",
+              "  const vars = pm.collectionVariables;",
+              "  pm.test(\"Пара токенов и сроки действия\", () => {",
+              "    pm.expect(tokenType).to.equal(\"Bearer\");",
+              "    pm.expect(accessToken).to.match(/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/);",
+              "    pm.expect(refreshToken).to.match(/^[A-Za-z0-9_-]{43}$/);",
+              "    pm.expect(accessExpiresIn).to.equal(900);",
+              "    pm.expect(refreshExpiresIn).to.equal(604800);",
+              "  });",
+              "  pm.test(\"Оба токена отличаются от ранее выданной пары\", () => {",
+              "    pm.expect(accessToken).to.not.equal(vars.get(\"phoneAccess\"));",
+              "    pm.expect(refreshToken).to.not.equal(vars.get(\"phoneRefresh\"));",
+              "  });",
+              "  vars.set(\"phoneAccess\", accessToken);",
+              "  vars.set(\"phoneRefresh\", refreshToken);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Повторный вход на телефоне",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{name}}\",\n  \"password\": \"{{password}}\",\n  \"deviceId\": \"{{phoneDevice}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const { tokenType, accessToken, refreshToken, accessExpiresIn, refreshExpiresIn } = pm.response.json();",
+              "  const vars = pm.collectionVariables;",
+              "  pm.test(\"Пара токенов и сроки действия\", () => {",
+              "    pm.expect(tokenType).to.equal(\"Bearer\");",
+              "    pm.expect(accessToken).to.match(/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/);",
+              "    pm.expect(refreshToken).to.match(/^[A-Za-z0-9_-]{43}$/);",
+              "    pm.expect(accessExpiresIn).to.equal(900);",
+              "    pm.expect(refreshExpiresIn).to.equal(604800);",
+              "  });",
+              "  pm.test(\"Оба токена отличаются от ранее выданной пары\", () => {",
+              "    pm.expect(accessToken).to.not.equal(vars.get(\"phoneAccess\"));",
+              "    pm.expect(refreshToken).to.not.equal(vars.get(\"phoneRefresh\"));",
+              "  });",
+              "  vars.set(\"oldPhoneAccess\", vars.get(\"phoneAccess\"));",
+              "  vars.set(\"oldPhoneRefresh\", vars.get(\"phoneRefresh\"));",
+              "  vars.set(\"phoneAccess\", accessToken);",
+              "  vars.set(\"phoneRefresh\", refreshToken);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Предыдущий refresh-токен после повторного входа",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deviceId\": \"{{phoneDevice}}\",\n  \"refreshToken\": \"{{oldPhoneRefresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Код ошибки\", () => pm.expect(pm.response.json().error.code).to.equal(\"INVALID_REFRESH_TOKEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Предыдущий access-токен после повторного входа",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{oldPhoneAccess}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/profile"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Код ошибки\", () => pm.expect(pm.response.json().error.code).to.equal(\"INVALID_ACCESS_TOKEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Профиль с access-токеном нового входа",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{phoneAccess}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/profile"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Публичный профиль\", () => {",
+              "  const { user } = pm.response.json();",
+              "  pm.expect(user).to.have.all.keys(\"id\", \"name\", \"roles\");",
+              "  pm.expect(user.id).to.be.a(\"number\");",
+              "  pm.expect(user.name).to.equal(pm.collectionVariables.get(\"name\"));",
+              "  pm.expect(user.roles).to.eql([\"user\"]);",
+              "});",
+              "pm.test(\"Профиль относится к нужному устройству\", () => {",
+              "  pm.expect(pm.response.json().deviceId).to.equal(pm.collectionVariables.get(\"phoneDevice\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Выход на телефоне",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{phoneAccess}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": "{{baseUrl}}/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "if (pm.response.code === 204) {",
+              "  [\"phoneAccess\", \"phoneRefresh\", \"laptopAccess\", \"laptopRefresh\",",
+              "   \"oldLaptopRefresh\", \"oldPhoneAccess\", \"oldPhoneRefresh\"].forEach((key) => pm.collectionVariables.unset(key));",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
