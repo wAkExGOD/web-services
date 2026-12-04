@@ -1,0 +1,21 @@
+{
+  "name": "graphql-photo-gallery-variant7",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@apollo/server": "^5.0.0",
+    "dataloader": "^2.2.3",
+    "graphql": "^16.11.0"
+  },
+  "devDependencies": {
+    "prettier": "3.10.1"
+  }
+}

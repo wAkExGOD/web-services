@@ -1,0 +1,367 @@
+{
+  "info": {
+    "name": "Лабораторная № 6 — GraphQL, вариант 7",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Запустите сервер с демонстрационными данными и отправьте запросы с 01 по 07 по порядку. Курсор второй страницы и ID созданной фотографии сохраняются автоматически."
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:4000/"
+    },
+    {
+      "key": "after",
+      "value": ""
+    },
+    {
+      "key": "firstPageIds",
+      "value": "[]"
+    },
+    {
+      "key": "photoId",
+      "value": ""
+    },
+    {
+      "key": "photoUrl",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Фильтр, сортировка и вложенные данные",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "query BridgePhotos($after: String) {\n  photos(\n    filter: {\n      titleContains: \"МОСТ\"\n      from: \"2025-01-01T00:00:00Z\"\n      to: \"2025-03-31T23:59:59Z\"\n    }\n    sort: { field: TITLE, direction: ASC }\n    limit: 2\n    after: $after\n  ) {\n    nodes {\n      id\n      title\n      uploadedAt\n      uploader { id name }\n      album { name owner { name } }\n      commentsCount\n      comments(limit: 1) { text author { name } }\n      permissions { level user { name } }\n    }\n    pageInfo { endCursor hasNextPage }\n  }\n}",
+            "variables": "{}"
+          }
+        },
+        "url": "{{baseUrl}}",
+        "description": "Показывает поиск по названию и диапазону дат, сортировку по названию и связанные сущности. Сохраняет курсор первой страницы."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"GraphQL вернул данные\", () => {",
+              "  pm.expect(result.errors).to.be.undefined;",
+              "  pm.expect(result.data).to.be.an(\"object\");",
+              "});",
+              "const { nodes, pageInfo } = result.data.photos;",
+              "pm.test(\"Первая страница содержит две фотографии с мостами\", () => {",
+              "  pm.expect(nodes).to.have.lengthOf(2);",
+              "  nodes.forEach((photo) => pm.expect(photo.title.toLowerCase()).to.include(\"мост\"));",
+              "  pm.expect(Number(nodes[0].id)).to.be.below(Number(nodes[1].id));",
+              "});",
+              "pm.test(\"Связанные поля и число комментариев\", () => {",
+              "  nodes.forEach((photo) => {",
+              "    pm.expect(photo.uploader.name).to.be.a(\"string\");",
+              "    pm.expect(photo.album.owner.name).to.be.a(\"string\");",
+              "    pm.expect(photo.permissions).to.have.lengthOf(2);",
+              "    pm.expect(photo.comments).to.have.lengthOf(Math.min(photo.commentsCount, 1));",
+              "  });",
+              "});",
+              "pm.test(\"Следующая страница доступна\", () => {",
+              "  pm.expect(pageInfo.hasNextPage).to.equal(true);",
+              "  pm.expect(pageInfo.endCursor).to.be.a(\"string\").and.not.be.empty;",
+              "});",
+              "pm.collectionVariables.set(\"after\", pageInfo.endCursor);",
+              "pm.collectionVariables.set(\"firstPageIds\", JSON.stringify(nodes.map(({ id }) => id)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Следующая страница по курсору",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "query BridgePhotos($after: String) {\n  photos(\n    filter: {\n      titleContains: \"МОСТ\"\n      from: \"2025-01-01T00:00:00Z\"\n      to: \"2025-03-31T23:59:59Z\"\n    }\n    sort: { field: TITLE, direction: ASC }\n    limit: 2\n    after: $after\n  ) {\n    nodes {\n      id\n      title\n      uploadedAt\n      uploader { id name }\n      album { name owner { name } }\n      commentsCount\n      comments(limit: 1) { text author { name } }\n      permissions { level user { name } }\n    }\n    pageInfo { endCursor hasNextPage }\n  }\n}",
+            "variables": "{\n  \"after\": \"{{after}}\"\n}"
+          }
+        },
+        "url": "{{baseUrl}}",
+        "description": "Использует тот же запрос и курсор из шага 01. Проверяет, что страницы не пересекаются."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"GraphQL вернул данные\", () => {",
+              "  pm.expect(result.errors).to.be.undefined;",
+              "  pm.expect(result.data).to.be.an(\"object\");",
+              "});",
+              "const { nodes, pageInfo } = result.data.photos;",
+              "const firstPageIds = JSON.parse(pm.collectionVariables.get(\"firstPageIds\"));",
+              "pm.test(\"На второй странице осталась одна фотография\", () => {",
+              "  pm.expect(nodes).to.have.lengthOf(1);",
+              "  pm.expect(firstPageIds).to.not.include(nodes[0].id);",
+              "  pm.expect(Number(nodes[0].id)).to.be.above(Number(firstPageIds[1]));",
+              "  pm.expect(pageInfo.hasNextPage).to.equal(false);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Создать фотографию",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "mutation CreateDemoPhoto($input: CreatePhotoInput!) {\n  createPhoto(input: $input) {\n    id\n    title\n    url\n    width\n    height\n    uploadedAt\n    tags\n    uploader { name }\n    album { id name }\n  }\n}",
+            "variables": "{\n  \"input\": {\n    \"title\": \"Отражение в реке\",\n    \"description\": \"Фотография для демонстрации GraphQL\",\n    \"url\": \"{{photoUrl}}\",\n    \"uploadedById\": \"1\",\n    \"albumId\": \"2\",\n    \"width\": 1200,\n    \"height\": 800,\n    \"tags\": [\n      \"река\"\n    ]\n  }\n}"
+          }
+        },
+        "url": "{{baseUrl}}",
+        "description": "Генерирует уникальный URL для каждого прогона и сохраняет ID созданной фотографии."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset(\"photoId\");",
+              "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.collectionVariables.set(\"photoUrl\", \"https://example.com/photos/postman-\" + id + \".jpg\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"GraphQL вернул данные\", () => {",
+              "  pm.expect(result.errors).to.be.undefined;",
+              "  pm.expect(result.data).to.be.an(\"object\");",
+              "});",
+              "const photo = result.data.createPhoto;",
+              "pm.test(\"Создана фотография с нужным URL\", () => {",
+              "  pm.expect(photo.id).to.be.a(\"string\").and.not.be.empty;",
+              "  pm.expect(photo.url).to.equal(pm.collectionVariables.get(\"photoUrl\"));",
+              "  pm.expect(photo.album.id).to.equal(\"2\");",
+              "  pm.expect(photo.uploadedAt).to.be.a(\"string\");",
+              "});",
+              "pm.collectionVariables.set(\"photoId\", photo.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Частично обновить фотографию",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "mutation RenameDemoPhoto($id: ID!, $input: UpdatePhotoInput!) {\n  updatePhoto(id: $id, input: $input) {\n    id\n    title\n    album { id }\n    url\n    width\n    height\n    tags\n  }\n}",
+            "variables": "{\n  \"id\": \"{{photoId}}\",\n  \"input\": {\n    \"title\": \"Туман над рекой\",\n    \"albumId\": null\n  }\n}"
+          }
+        },
+        "url": "{{baseUrl}}",
+        "description": "Меняет название и убирает связь с альбомом. Проверяет, что URL и размеры сохранились."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"GraphQL вернул данные\", () => {",
+              "  pm.expect(result.errors).to.be.undefined;",
+              "  pm.expect(result.data).to.be.an(\"object\");",
+              "});",
+              "const photo = result.data.updatePhoto;",
+              "pm.test(\"Изменились только переданные поля\", () => {",
+              "  pm.expect(photo.id).to.equal(pm.collectionVariables.get(\"photoId\"));",
+              "  pm.expect(photo.title).to.equal(\"Туман над рекой\");",
+              "  pm.expect(photo.album).to.equal(null);",
+              "  pm.expect(photo.url).to.equal(pm.collectionVariables.get(\"photoUrl\"));",
+              "  pm.expect(photo.width).to.equal(1200);",
+              "  pm.expect(photo.height).to.equal(800);",
+              "  pm.expect(photo.tags).to.eql([\"река\"]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Проверить валидацию размера",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "mutation RejectInvalidSize($id: ID!) {\n  updatePhoto(id: $id, input: { width: 0 }) { id width }\n}",
+            "variables": "{\n  \"id\": \"{{photoId}}\"\n}"
+          }
+        },
+        "url": "{{baseUrl}}",
+        "description": "Пробует записать нулевую ширину. Ожидается HTTP 200 с ошибкой BAD_USER_INPUT в ответе GraphQL."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "",
+              "pm.test(\"Сервер отклонил нулевую ширину\", () => {",
+              "  pm.expect(result.data.updatePhoto).to.equal(null);",
+              "  pm.expect(result.errors).to.have.lengthOf(1);",
+              "  pm.expect(result.errors[0].extensions.code).to.equal(\"BAD_USER_INPUT\");",
+              "  pm.expect(result.errors[0].message).to.include(\"width\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Удалить демонстрационную фотографию",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "mutation DeleteDemoPhoto($id: ID!) {\n  deletePhoto(id: $id)\n}",
+            "variables": "{\n  \"id\": \"{{photoId}}\"\n}"
+          }
+        },
+        "url": "{{baseUrl}}",
+        "description": "Удаляет запись, созданную на шаге 03."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"GraphQL вернул данные\", () => {",
+              "  pm.expect(result.errors).to.be.undefined;",
+              "  pm.expect(result.data).to.be.an(\"object\");",
+              "});",
+              "pm.test(\"Мутация подтвердила удаление\", () => {",
+              "  pm.expect(result.data.deletePhoto).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Проверить получение фотографии по ID",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "query ReadDeletedPhoto($id: ID!) {\n  deleted: photo(id: $id) { id title }\n  example: photo(id: 1) { id title }\n}",
+            "variables": "{\n  \"id\": \"{{photoId}}\"\n}"
+          }
+        },
+        "url": "{{baseUrl}}",
+        "description": "Запрашивает удалённую запись и одну из исходных фотографий по их ID."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"GraphQL вернул данные\", () => {",
+              "  pm.expect(result.errors).to.be.undefined;",
+              "  pm.expect(result.data).to.be.an(\"object\");",
+              "});",
+              "pm.test(\"Фотография отсутствует\", () => {",
+              "  pm.expect(result.data.deleted).to.equal(null);",
+              "});",
+              "pm.test(\"Исходная фотография доступна по ID\", () => {",
+              "  pm.expect(result.data.example.id).to.equal(\"1\");",
+              "  pm.expect(result.data.example.title).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

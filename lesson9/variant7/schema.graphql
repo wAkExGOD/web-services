@@ -1,0 +1,124 @@
+scalar DateTime
+
+type Query {
+  photo(id: ID!): Photo
+  photos(
+    filter: PhotoFilter
+    sort: PhotoSort
+    limit: Int! = 10
+    after: String
+  ): PhotoConnection!
+}
+
+type Mutation {
+  createPhoto(input: CreatePhotoInput!): Photo!
+  updatePhoto(id: ID!, input: UpdatePhotoInput!): Photo
+  deletePhoto(id: ID!): Boolean!
+}
+
+type Photo {
+  id: ID!
+  url: String!
+  title: String!
+  description: String!
+  uploadedAt: DateTime!
+  uploadedById: ID!
+  uploader: User!
+  albumId: ID
+  album: Album
+  width: Int!
+  height: Int!
+  tags: [String!]!
+  commentsCount: Int!
+  comments(limit: Int! = 3): [Comment!]!
+  permissions: [Permission!]!
+}
+
+type User {
+  id: ID!
+  name: String!
+  avatarUrl: String!
+}
+
+type Album {
+  id: ID!
+  name: String!
+  description: String!
+  ownerId: ID!
+  owner: User!
+}
+
+type Comment {
+  id: ID!
+  text: String!
+  authorId: ID!
+  author: User!
+  createdAt: DateTime!
+}
+
+type Permission {
+  id: ID!
+  photoId: ID!
+  userId: ID!
+  user: User!
+  level: PermissionLevel!
+}
+
+enum PermissionLevel {
+  VIEW
+  EDIT
+}
+
+input CreatePhotoInput {
+  url: String!
+  title: String!
+  description: String! = ""
+  uploadedById: ID!
+  albumId: ID
+  width: Int!
+  height: Int!
+  tags: [String!]! = []
+}
+
+input UpdatePhotoInput {
+  url: String
+  title: String
+  description: String
+  uploadedById: ID
+  albumId: ID
+  width: Int
+  height: Int
+  tags: [String!]
+}
+
+input PhotoFilter {
+  titleContains: String
+  uploadedById: ID
+  from: DateTime
+  to: DateTime
+}
+
+input PhotoSort {
+  field: PhotoSortField! = UPLOADED_AT
+  direction: SortDirection! = DESC
+}
+
+enum PhotoSortField {
+  UPLOADED_AT
+  TITLE
+}
+
+enum SortDirection {
+  ASC
+  DESC
+}
+
+type PhotoConnection {
+  nodes: [Photo!]!
+  pageInfo: PageInfo!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
