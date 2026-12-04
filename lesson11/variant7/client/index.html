@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#09131e" />
+    <meta
+      name="description"
+      content="Морской бой для двоих в реальном времени."
+    />
+    <title>Морской бой</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <dialog id="rules" aria-labelledby="rules-title">
+      <form method="dialog">
+        <h2 id="rules-title">Правила игры</h2>
+        <p>
+          У каждого игрока поле 10 × 10 и десять кораблей. Корабли ставятся по
+          горизонтали или вертикали и не касаются друг друга даже по диагонали.
+        </p>
+        <p>
+          После подтверждения обоих флотов создатель начинает бой и стреляет
+          первым. Попадание даёт ещё один выстрел. При промахе ход переходит
+          сопернику.
+        </p>
+        <p>
+          После потопления соседние клетки отмечаются как свободные, включая
+          диагонали. На каждый выстрел даётся 60 секунд, после чего сервер
+          выбирает случайную неотмеченную клетку.
+        </p>
+        <p>Побеждает игрок, который первым потопит весь флот соперника.</p>
+        <button class="button primary" autofocus>Понятно</button>
+      </form>
+    </dialog>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

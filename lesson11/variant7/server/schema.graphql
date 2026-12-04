@@ -1,0 +1,119 @@
+type Query {
+  me: User!
+  myGames: [Game!]!
+  game(id: ID!): Game!
+}
+
+type Mutation {
+  register(input: CredentialsInput!): User!
+  login(input: LoginInput!): Session!
+  refresh(input: RefreshInput!): Session!
+  logout: Boolean!
+
+  createGame: Game!
+  joinGame(id: ID!): Game!
+  placeFleet(id: ID!, ships: [ShipInput!]!): Game!
+  startGame(id: ID!): Game!
+  endGame(id: ID!): Game!
+  fire(id: ID!, row: Int!, col: Int!, revision: Int): Game!
+}
+
+type Subscription {
+  gameUpdated(id: ID!): Game!
+}
+
+type User {
+  id: ID!
+  name: String!
+  roles: [String!]!
+}
+
+type Session {
+  user: User!
+  accessToken: String!
+  refreshToken: String!
+  tokenType: String!
+  accessExpiresIn: Int!
+  refreshExpiresIn: Int!
+}
+
+input CredentialsInput {
+  name: String!
+  password: String!
+}
+
+input LoginInput {
+  name: String!
+  password: String!
+  deviceId: String!
+}
+
+input RefreshInput {
+  refreshToken: String!
+  deviceId: String!
+}
+
+type Game {
+  id: ID!
+  revision: Int!
+  status: GameStatus!
+  hostId: ID!
+  players: [Player!]!
+  turnId: ID
+  turnDeadline: String
+  serverTime: String!
+  winnerId: ID
+  yourFleet: [Ship!]!
+  shots: [Shot!]!
+}
+
+type Player {
+  id: ID!
+  name: String!
+  ready: Boolean!
+}
+
+type Ship {
+  row: Int!
+  col: Int!
+  length: Int!
+  direction: Direction!
+}
+
+input ShipInput {
+  row: Int!
+  col: Int!
+  length: Int!
+  direction: Direction!
+}
+
+type Cell {
+  row: Int!
+  col: Int!
+}
+
+type Shot {
+  playerId: ID!
+  row: Int!
+  col: Int!
+  result: ShotResult!
+  automatic: Boolean!
+  sunkCells: [Cell!]!
+}
+
+enum Direction {
+  HORIZONTAL
+  VERTICAL
+}
+
+enum GameStatus {
+  SETUP
+  ACTIVE
+  FINISHED
+}
+
+enum ShotResult {
+  MISS
+  HIT
+  SUNK
+}
