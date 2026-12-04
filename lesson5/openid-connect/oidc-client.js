@@ -1,9 +1,9 @@
 const ISSUER = new URL('https://accounts.google.com');
 const REDIRECT_URI = 'http://localhost:3000/google/callback';
 const CLIENT_ID = process.env.GOOGLE_CLIENT_ID
-  || '185543948440-2hnkf9pr298kr8esmga0fijmnn1hvkgr.apps.googleusercontent.com';
+  || '';
 const CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET
-  || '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';
+  || '';
 
 let configPromise;
 
