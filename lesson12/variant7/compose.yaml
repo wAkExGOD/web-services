@@ -1,0 +1,78 @@
+name: social-variant7
+
+x-app: &app
+  build: .
+  restart: on-failure
+
+x-environment: &environment
+  OIDC_ISSUER: http://localhost:8180/realms/social
+  OIDC_JWKS: http://keycloak:8080/realms/social/protocol/openid-connect/certs
+  AMQP_URL: amqp://social:local-social@rabbitmq:5672
+  USERS_GRPC: users:50051
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    ports:
+      - '127.0.0.1:3100:80'
+    depends_on:
+      - keycloak
+      - users
+      - posts
+      - friends
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.7
+    command: start-dev --import-realm --hostname=http://localhost:8180
+    ports:
+      - '127.0.0.1:8180:8080'
+    volumes:
+      - ./infra/realm.json:/opt/keycloak/data/import/realm.json:ro
+      - keycloak-data:/opt/keycloak/data
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: social
+      RABBITMQ_DEFAULT_PASS: local-social
+    ports:
+      - '127.0.0.1:15672:15672'
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+  users:
+    <<: *app
+    command: node services/users.js
+    environment: *environment
+    ports:
+      - '127.0.0.1:3101:3000'
+    volumes:
+      - users-data:/data
+  posts:
+    <<: *app
+    command: node services/posts.js
+    environment: *environment
+    ports:
+      - '127.0.0.1:3102:3000'
+    volumes:
+      - posts-data:/data
+  friends:
+    <<: *app
+    command: node services/friends.js
+    environment: *environment
+    ports:
+      - '127.0.0.1:3103:3000'
+    volumes:
+      - friends-data:/data
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports:
+      - '127.0.0.1:9090:9090'
+    volumes:
+      - ./infra/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+
+volumes:
+  keycloak-data:
+  rabbit-data:
+  users-data:
+  posts-data:
+  friends-data:

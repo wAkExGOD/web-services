@@ -1,0 +1,106 @@
+version: '3.9'
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+  users-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: users
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports: ["5433:5432"]
+    volumes:
+      - ./db/users-init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  courses-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: courses
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports: ["5434:5432"]
+    volumes:
+      - ./db/courses-init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  enrollment-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: enrollment
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports: ["5435:5432"]
+    volumes:
+      - ./db/enrollment-init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  users-service:
+    build:
+      context: .
+      dockerfile: ./users-service/Dockerfile  
+    environment:
+      DB_HOST: users-db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: users
+      GRPC_URL: 0.0.0.0:50051
+    depends_on:
+      - users-db
+    ports:
+      - "3000:3000"
+      - "50051:50051"
+    volumes:
+      - ./proto:/app/proto
+
+  courses-service:
+    build:
+      context: .
+      dockerfile: ./courses-service/Dockerfile  
+    environment:
+      DB_HOST: courses-db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: courses
+      GRPC_URL: 0.0.0.0:50052
+      RMQ_URL: amqp://rabbitmq:5672
+      RMQ_QUEUE: courses.events
+    depends_on:
+      - courses-db
+      - rabbitmq
+    ports:
+      - "3001:3001"
+      - "50052:50052"
+    volumes:
+      - ./proto:/app/proto
+
+  enrollment-service:
+    build:
+      context: .
+      dockerfile: ./enrollment-service/Dockerfile  
+    environment:
+      DB_HOST: enrollment-db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: enrollment
+      USERS_GRPC_URL: users-service:50051
+      COURSES_GRPC_URL: courses-service:50052
+      RMQ_URL: amqp://rabbitmq:5672
+      RMQ_QUEUE: enrollment.events
+    depends_on:
+      - enrollment-db
+      - rabbitmq
+      - users-service
+      - courses-service
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./proto:/app/proto

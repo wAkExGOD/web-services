@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package courses;
+
+service CoursesService {
+  rpc GetCourseById (GetCourseByIdRequest) returns (GetCourseByIdResponse) {}
+  rpc ReserveSeat (ReserveSeatRequest) returns (ReserveSeatResponse) {}
+}
+
+message GetCourseByIdRequest { string id = 1; }
+
+message GetCourseByIdResponse {
+  string id = 1;
+  string title = 2;
+  int32 capacity = 3;
+  int32 enrolledCount = 4;
+  bool isActive = 5; 
+}
+
+message ReserveSeatRequest { string courseId = 1; }
+message ReserveSeatResponse { bool success = 1; string message = 2; }

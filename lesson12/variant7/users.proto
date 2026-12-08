@@ -1,0 +1,16 @@
+syntax = "proto3";
+package social;
+
+service Users {
+  rpc GetUser (UserId) returns (User);
+  rpc SearchUsers (Search) returns (UsersList);
+}
+
+message UserId { string id = 1; }
+message Search { string query = 1; }
+message User {
+  string id = 1;
+  string name = 2;
+  string bio = 3;
+}
+message UsersList { repeated User users = 1; }
