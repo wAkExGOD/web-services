@@ -7,6 +7,7 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "reset:data": "docker compose -f compose.yaml down --volumes",
     "token": "node scripts/token.js",
     "test": "node --test",
     "demo": "node scripts/demo.js",

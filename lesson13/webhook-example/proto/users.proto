@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package users;
+
+service UsersService {
+  rpc GetUserById (GetUserByIdRequest) returns (GetUserByIdResponse) {}
+}
+
+message GetUserByIdRequest {
+  string id = 1;
+}
+
+message GetUserByIdResponse {
+  string id = 1;
+  string email = 2; 
+  string name = 3;
+  string status = 4;
+}
